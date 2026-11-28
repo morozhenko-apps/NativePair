@@ -28,7 +28,7 @@ Date: 2026-10-18. Status: planned and tested only after associated CI evidence.
 ## Runner policy
 - Continue GitHub-hosted ubuntu-24.04 for the public repository, with no private self-hosted secrets.
 - Cross-OS macOS/Windows jobs, if introduced, must use native GitHub-hosted images and cannot be replaced with Linux containers.
-- RunnerRouter is not required for public NativePair and must not receive an automatic self-hosted route.
+- External dispatchers must not route public jobs to private self-hosted infrastructure.
 
 ## Rollback
 Revert the isolated CI commit on dev; preserve main and tags without force-pushing.
