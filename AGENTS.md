@@ -30,12 +30,12 @@ Read the current roadmap and testing evidence before implementation. Do not buil
 
 ## Required reading
 
-- `README.md`
-- `docs/ARCHITECTURE.md`
-- `docs/ROADMAP.md`
-- `docs/TESTING.md`
-- `docs/PRIVACY.md`
-- `docs/DECISIONS.md`
+- [README.md](README.md)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/ROADMAP.md](docs/ROADMAP.md)
+- [docs/TESTING.md](docs/TESTING.md)
+- [docs/PRIVACY.md](docs/PRIVACY.md)
+- [docs/DECISIONS.md](docs/DECISIONS.md)
 
 ## Repository hygiene and publication rules
 
