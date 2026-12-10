@@ -1,5 +1,8 @@
 # NativePair Agent Guide
 
+
+Keep this file limited to enduring instructions and links. Store current status, acceptance evidence and decisions in their canonical documents; never append work logs, dated handoffs or release receipts.
+
 This file is the repository-level source of truth for automated development work.
 
 ## Operating rules
@@ -21,9 +24,9 @@ This file is the repository-level source of truth for automated development work
 - `main` is updated only from a green, reviewed `dev` state.
 - Long-lived branches are limited to `main` and `dev`.
 
-## Current project phase
+## Capability verification
 
-The current phase is protocol feasibility and foundation work. Do not build product UI around an unverified capability.
+Read the current roadmap and testing evidence before implementation. Do not build product UI around an unverified capability.
 
 ## Required reading
 
@@ -33,14 +36,6 @@ The current phase is protocol feasibility and foundation work. Do not build prod
 - `docs/TESTING.md`
 - `docs/PRIVACY.md`
 - `docs/DECISIONS.md`
-
-## Repository housekeeping — 2026-10-24
-
-The historical documentation cleanup preserved protocol contracts, test
-inventories, branch maps and hardware records. Detailed receipts remain in Git
-history. It did not establish physical microphone/uplink, notification,
-recovery or full-package acceptance. Current requirements belong in
-[testing](docs/TESTING.md) and [the roadmap](docs/ROADMAP.md).
 
 ## Repository hygiene and publication rules
 
