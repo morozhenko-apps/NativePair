@@ -1,5 +1,13 @@
 # GitHub Actions release-only packaging and fast branch checks
 
+## Current source contract — 2026-12-13
+
+Mode A: native PRs into both permanent branches verify the exact prospective integration identity on GitHub-hosted Ubuntu. Permanent-branch pushes retain the required Rust quality check; heavy steps are skipped only when bounded GitHub evidence proves the same repository, workflow, branch, merged PR, prospective parent sequence, identical Git tree and successful applicable job/steps before merge. Direct pushes and missing, stale or ambiguous evidence run the full normal checks. Manual verification and tags never reuse PR evidence. Only superseded PR runs cancel automatically.
+
+The independent tagged Debian gate keeps native build prerequisites, all deterministic Python contracts, package verification and installation smoke. The package version must match the annotated tag; upload only the exact candidate and checksum for one day. There is currently no official distribution destination or GitHub Release publisher, so this is a temporary validation candidate, not an accepted delivery; no cleanup-after-delivery job or release notes publisher is invented. Existing hardware acceptance remains separate. No tag or publication is authorized by this change.
+
+Validation: exact integration and reuse regression tests, workflow contract checks, hosted Rust quality gate. Tagged package execution and live post-merge reuse require separate evidence. Rollback by reverting the scoped docs and executable commits.
+
 ## Source implementation versus historical plan — 2026-10-24
 
 Current workflow implements hosted ubuntu-24.04 Rust/syntax checks on branch/PR
