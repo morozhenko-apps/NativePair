@@ -1,4 +1,5 @@
 name: CI
+run-name: ${{ github.event_name == 'pull_request' && format('preflight-pr-v1:{0}:{1}', github.event.pull_request.number, github.sha) || format('CI {0}', github.ref_name) }}
 
 on:
   push:
@@ -7,65 +8,74 @@ on:
       - dev
     tags:
       - 'v*'
-    paths-ignore:
-      - 'docs/**'
-      - 'doc/**'
-      - '**/docs/**'
-      - '**/doc/**'
-      - 'README.md'
-      - '**/README.md'
-      - 'AGENT.md'
-      - '**/AGENT.md'
-      - 'AGENTS.md'
-      - '**/AGENTS.md'
-      - 'CHANGELOG.md'
-      - '**/CHANGELOG.md'
-      - 'CONTRIBUTING.md'
-      - '**/CONTRIBUTING.md'
-      - '.github/agents/**'
-      - '.codex.md'
   pull_request:
     branches:
       - main
       - dev
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  group: nativepair-ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   rust:
     name: Rust quality gate
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify exact integration identity
+        if: github.ref_type != 'tag'
+        run: python3 ci/ci-pr-identity.py
+
+      - name: Verify CI admission contract
+        run: python3 -m unittest discover -s ci -p 'test_*.py' -v
+
+      - name: Check reusable PR evidence
+        id: reuse
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/preflight_reuse.py
 
       - name: Install Rust toolchain
+        if: steps.reuse.outputs.reuse != 'true'
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: 1.99.0
           components: rustfmt, clippy
 
       - name: Restore Cargo cache
+        if: steps.reuse.outputs.reuse != 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Check formatting
+        if: steps.reuse.outputs.reuse != 'true'
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
+        if: steps.reuse.outputs.reuse != 'true'
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
       - name: Run tests
+        if: steps.reuse.outputs.reuse != 'true'
         run: cargo test --workspace --all-features
 
       - name: Check shell syntax and executable permissions
+        if: steps.reuse.outputs.reuse != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -80,6 +90,7 @@ jobs:
           done < <(git ls-files 'scripts/*.sh')
 
       - name: Compile M1 Python probe modules (fast syntax smoke)
+        if: steps.reuse.outputs.reuse != 'true'
         run: python3 -m py_compile scripts/probe_call_audio_watch.py scripts/probe_audio_graph.py scripts/probe_obex_monitor.py
 
   package-deb:
@@ -148,8 +159,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          package_path="$(./scripts/build-deb.sh)"
-          echo "path=$package_path" >> "$GITHUB_OUTPUT"
+          candidate_dir="$(mktemp -d "$RUNNER_TEMP/nativepair-candidate.XXXXXX")"
+          package_path="$(NATIVEPAIR_ARTIFACTS_DIR="$candidate_dir" ./scripts/build-deb.sh)"
+          expected_version="${GITHUB_REF_NAME#v}"
+          expected_path="$candidate_dir/nativepair_${expected_version}_$(dpkg --print-architecture).deb"
+          test "$package_path" = "$expected_path"
+          test "$(dpkg-deb --field "$package_path" Version)" = "$expected_version"
+          test -f "$package_path.sha256"
+          printf 'path=%s\n' "$package_path" >> "$GITHUB_OUTPUT"
 
       - name: Verify Debian package
         run: ./scripts/verify-deb.sh "${{ steps.package.outputs.path }}"
@@ -167,7 +184,7 @@ jobs:
         with:
           name: nativepair-deb-${{ github.sha }}
           path: |
-            artifacts/nativepair_*.deb
-            artifacts/nativepair_*.deb.sha256
+            ${{ steps.package.outputs.path }}
+            ${{ steps.package.outputs.path }}.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
